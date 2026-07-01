@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareTrack - Personal Health Monitoring</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ======== ACTIVATION SCREEN ======= -->
+  <div id="activation-screen" class="overlay">
+    <div class="activation-card">
+      <div class="activation-brand">
+        <img src="logo.png" alt="CareTrack Logo" class="brand-logo" />
+        <h1>CareTrack</h1>
+        <p class="brand-tagline">Your Personal Health Companion</p>
+      </div>
+      <div class="activation-form">
+        <label for="api-key-input">Groq API Key</label>
+        <div class="key-input-group">
+          <input type="password" id="api-key-input" placeholder="gsk_xxxxxxxxxxxxxxxx" autocomplete="off"
+            spellcheck="false" />
+          <button type="button" id="toggle-key-vis">Show</button>
+        </div>
+        <p class="activation-help">Get your free key at <strong>console.groq.com</strong></p>
+        <button type="button" id="activate-btn" class="btn-primary btn-full">
+          <span id="activate-btn-text">Activate</span>
+          <span id="activate-spinner" class="spinner hidden"></span>
+        </button>
+        <p id="activation-error" class="error-msg hidden"></p>
+        <button type="button" id="demo-btn" class="btn-secondary btn-full">Try Demo (No API Key Needed)</button>
+      </div>
+      <div class="activation-disclaimer">
+        <p>CareTrack tracks self-reported health data and provides general wellness suggestions. It does
+          <strong>not</strong>
+          provide medical diagnoses or treatment advice. Always consult a healthcare professional for medical concerns.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== MAIN APP ======== -->
+  <div id="app" class="hidden">
+
+    <!-- Daily reminder banner -->
+    <div id="daily-reminder" class="reminder-banner hidden">
+      <span class="reminder-text">📋 You haven't logged today yet — keep your streak going!</span>
+      <div class="reminder-actions">
+        <button id="reminder-log-btn" class="btn-primary btn-small">Log Now</button>
+        <button id="reminder-dismiss-btn" class="reminder-dismiss">✕</button>
+      </div>
+    </div>
+
+    <header class="app-header">
+      <div class="header-top">
+        <div class="header-brand">
+          <span class="header-icon">+</span>
+          <h1>CareTrack</h1>
+          <span id="hw-badge" class="hw-badge hidden">⚡ Live</span>
+        </div>
+        <button type="button" id="settings-btn" class="icon-btn" title="Settings">&#9881;</button>
+      </div>
+      <nav class="tab-nav">
+        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="new-entry">Log Entry</button>
+        <button class="nav-tab" data-tab="history">History</button>
+        <button class="nav-tab" data-tab="analytics">Analytics</button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+
+      <!-- ===== DASHBOARD TAB ===== -->
+      <section id="tab-dashboard" class="tab-content active">
+
+        <!-- Greeting + Wellness Gauge -->
+        <div class="card greeting-card">
+          <div class="greeting-content">
+            <div class="greeting-text-wrap">
+              <p id="greeting-text" class="greeting-heading">Welcome to CareTrack</p>
+              <p id="greeting-sub" class="greeting-sub">Start logging to see your wellness insights.</p>
+            </div>
+            <div class="wellness-gauge-wrap">
+              <canvas id="wellness-gauge" width="110" height="110"></canvas>
+              <p id="wellness-label" class="wellness-label"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recovery banner -->
+        <div id="recovery-card" class="card recovery-card hidden">
+          <div class="recovery-content">
+            <span class="recovery-icon">🌱</span>
+            <div>
+              <strong id="recovery-title">Recovery Detected</strong>
+              <p id="recovery-msg"></p>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- Vital Danger Alert and it shows auto when the readings are dangerous -->
+        <div id="vital-alert-card" class="card vital-alert-card hidden" role="alert"></div>
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Total Entries</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-avg-pain">--</div>
+            <div class="stat-label">Avg Pain (7d)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-latest-temp">--</div>
+            <div class="stat-label">Latest Temp</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-latest-hr">--</div>
+            <div class="stat-label">Latest HR</div>
+          </div>
+        </div>
+        <!-- ===== a card of comparision ===== -->
+        <div id="compare-card" class="card compare-card hidden">
+          <h2>Today vs Last Week</h2>
+          <p class="meta-text">How your vitals compare to the same day last week</p>
+          <div id="compare-content" class="compare-content"></div>
+        </div>
+        <!-- ===== EMERGENCY CONTACT ===== -->
+        <div class="card emergency-card">
+          <div class="emergency-inner">
+            <div class="emergency-text">
+              <span class="emergency-icon-label">🚨</span>
+              <div>
+                <strong>Emergency Contact</strong>
+                <p id="emergency-name-display" class="meta-text">Not set — add in Settings</p>
+              </div>
+            </div>
+            <a id="emergency-call-btn" href="tel:" class="emergency-call-btn hidden">📞 Call Now</a>
+          </div>
+        </div>
+
+
+        <!-- ===== quick launch for breathing card I believe ===== -->
+        <div class="card breathing-quick-card">
+          <div class="breathing-quick-inner">
+            <div>
+              <strong>Guided Breathing</strong>
+              <p class="meta-text">4-7-8 technique — calm your heart rate in 2 minutes</p>
+            </div>
+            <button id="open-breathing-btn" class="btn-secondary">Start</button>
+          </div>
+        </div>
+
+
+
+        <!-- Weekly Summary (7 days) -->
+        <div id="weekly-card" class="card weekly-card hidden">
+          <h2>This Week in Review</h2>
+          <div id="weekly-content"></div>
+        </div>
+
+        <!-- AI Insight -->
+        <div class="card insight-card">
+          <div class="card-header">
+            <h2>Wellness Insight</h2>
+            <span id="insight-time" class="meta-text"></span>
+          </div>
+          <div id="dashboard-insight">
+            <p class="placeholder-text">Log an entry to receive your personalized wellness insight.</p>
+          </div>
+          <div id="insight-loading" class="loading hidden">
+            <div class="loading-spinner"></div>
+            <span>Analyzing your data...</span>
+          </div>
+        </div>
+
+        <!-- Mini Charts -->
+        <div class="card">
+          <h2>Recent Trends</h2>
+          <div class="mini-charts">
+            <div>
+              <h3>Pain</h3><canvas id="mini-pain-chart" width="300" height="120"></canvas>
+            </div>
+            <div>
+              <h3>Temperature</h3><canvas id="mini-temp-chart" width="300" height="120"></canvas>
+            </div>
+            <div>
+              <h3>Heart Rate</h3><canvas id="mini-hr-chart" width="300" height="120"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personalized Tips -->
+        <div id="tips-card" class="card tips-card hidden">
+          <h2>Today's Wellness Tips</h2>
+          <div id="tips-content"></div>
+        </div>
+
+      </section>
+
+      <!-- ===== LOG ENTRY TAB ===== -->
+      <section id="tab-new-entry" class="tab-content">
+        <div class="card">
+          <h2>Log New Entry</h2>
+
+          <!-- Hardware live strip -->
+          <div id="hw-live-strip" class="hw-live-strip hidden">
+            <div class="hw-strip-inner">
+              <span class="hw-strip-icon">⚡</span>
+              <span>Hardware Connected — Live Readings:</span>
+              <span class="hw-reading-live">🌡️ <strong id="hw-temp-live">--</strong>°C</span>
+              <span class="hw-reading-live">❤️ <strong id="hw-hr-live">--</strong> bpm</span>
+              <button id="hw-use-readings" class="btn-primary btn-small">Use These Readings</button>
+            </div>
+          </div>
+
+          <form id="entry-form">
+            <div class="form-group">
+              <label for="pain-level" class="form-label">
+                Pain Level: <span id="pain-value" class="pain-badge pain-low">0</span>
+              </label>
+              <input type="range" id="pain-level" min="0" max="10" value="0" step="1" class="pain-slider"
+                aria-label="Pain level from 0 to 10" />
+              <div class="pain-scale">
+                <span>0 — None</span><span>5 — Moderate</span><span>10 — Severe</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="body-area" class="form-label">Pain Location</label>
+              <select id="body-area">
+                <option value="none">No pain / Not applicable</option>
+                <option value="head">Head</option>
+                <option value="neck">Neck</option>
+                <option value="back">Back</option>
+                <option value="chest">Chest</option>
+                <option value="stomach">Stomach</option>
+                <option value="knee">Knee</option>
+                <option value="shoulder">Shoulder</option>
+                <option value="hip">Hip</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="temperature" class="form-label">
+                  Temperature (°C) <span class="hw-auto-label hidden" id="temp-hw-label">⚡ Auto</span>
+                </label>
+                <input type="number" id="temperature" step="0.1" min="30" max="45" placeholder="e.g. 36.8"
+                  autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="heart-rate" class="form-label">
+                  Heart Rate (bpm) <span class="hw-auto-label hidden" id="hr-hw-label">⚡ Auto</span>
+                </label>
+                <input type="number" id="heart-rate" step="1" min="30" max="220" placeholder="e.g. 72"
+                  autocomplete="off" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="mood" class="form-label">Mood</label>
+              <select id="mood">
+                <option value="">-- Select --</option>
+                <option value="great">😊 Great</option>
+                <option value="good">🙂 Good</option>
+                <option value="okay">😐 Okay</option>
+                <option value="tired">😴 Tired</option>
+                <option value="poor">😔 Poor</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="notes" class="form-label">Notes (optional)</label>
+              <textarea id="notes" rows="3"
+                placeholder="How are you feeling today? Any symptoms or observations?"></textarea>
+            </div>
+
+            <!-- ===== SLEEP ===== -->
+            <div class="form-group">
+              <label for="sleep-hours" class="form-label">Sleep Last Night (hours)</label>
+              <input type="number" id="sleep-hours" step="0.5" min="0" max="24" placeholder="e.g. 7.5"
+                autocomplete="off" />
+            </div>
+            <!-- ===== BLOOD-PRESSURE ===== -->
+            <div class="form-group">
+              <label class="form-label">Blood Pressure (mmHg) — optional</label>
+              <div class="bp-row">
+                <input type="number" id="bp-systolic" min="60" max="250" placeholder="Systolic (top)"
+                  autocomplete="off" />
+                <span class="bp-slash">/</span>
+                <input type="number" id="bp-diastolic" min="40" max="150" placeholder="Diastolic (bottom)"
+                  autocomplete="off" />
+              </div>
+            </div>
+
+
+            <!-- ===== SPO2 + OVERALL ACTIVITY ===== -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="spo2" class="form-label">Blood Oxygen % (SpO2)</label>
+                <input type="number" id="spo2" min="70" max="100" placeholder="e.g. 98" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="activity-level" class="form-label">Activity Today</label>
+                <select id="activity-level">
+                  <option value="">-- Select --</option>
+                  <option value="sedentary">Mostly resting</option>
+                  <option value="light">Light — short walks</option>
+                  <option value="moderate">Moderate — active day</option>
+                  <option value="active">Very active</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ===== SYMPTOMS ===== -->
+            <div class="form-group">
+              <label class="form-label">Symptoms Today (tick all that apply)</label>
+              <div class="symptom-grid">
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="dizziness">
+                  Dizziness</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="nausea"> Nausea</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="shortness-of-breath">
+                  Short of breath</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="swelling">
+                  Swelling</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="fatigue">
+                  Fatigue</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="headache">
+                  Headache</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="chest-tightness"> Chest
+                  tightness</label>
+                <label class="symptom-label"><input type="checkbox" class="symptom-check" value="chills"> Chills</label>
+              </div>
+            </div>
+
+            <!-- ===== VOICE NOTE ===== -->
+            <div class="form-group">
+              <label class="form-label">Voice Note</label>
+              <div class="voice-note-bar">
+                <button type="button" id="voice-note-btn" class="voice-btn">🎤 Tap to Speak</button>
+                <span id="voice-note-status" class="voice-status"></span>
+              </div>
+            </div>
+
+
+
+            <button type="submit" class="btn-primary btn-full btn-large">Save Entry</button>
+          </form>
+          <div id="form-success" class="success-msg hidden">✓ Entry saved successfully!</div>
+        </div>
+      </section>
+
+      <!-- ===== HISTORY TAB ===== -->
+      <section id="tab-history" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h2>Entry History</h2>
+            <button type="button" id="clear-all-btn" class="btn-danger btn-small">Clear All</button>
+          </div>
+          <div id="history-filter" class="history-filter">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="flagged">🚩 Flagged</button>
+            <button class="filter-btn" data-filter="high-pain">High Pain</button>
+          </div>
+          <div id="history-list" class="history-list">
+            <p class="placeholder-text">No entries yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS TAB ===== -->
+      <section id="tab-analytics" class="tab-content">
+
+        <!-- Body Map -->
+        <div class="card">
+          <h2>Pain Body Map</h2>
+          <p class="meta-text">Frequency map of where pain has been reported</p>
+          <div id="body-map-container" class="body-map-container"></div>
+        </div>
+
+        <!-- Heatmap Calendar and for the pain intensity if it is darker it means higher pain  -->
+        <div class="card">
+          <h2>90-Day Heatmap</h2>
+          <p class="meta-text">Daily pain intensity — darker means higher pain</p>
+          <div class="heatmap-container">
+            <canvas id="heatmap-canvas"></canvas>
+          </div>
+          <div class="heatmap-legend">
+            <span class="legend-label">No data</span>
+            <div class="legend-cells">
+              <span class="legend-cell" style="background:#e5e7eb"></span>
+              <span class="legend-cell" style="background:#86efac"></span>
+              <span class="legend-cell" style="background:#fbbf24"></span>
+              <span class="legend-cell" style="background:#f87171"></span>
+              <span class="legend-cell" style="background:#991b1b"></span>
+            </div>
+            <span class="legend-label">Severe pain</span>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="card">
+          <h2>Pain Trend</h2>
+          <canvas id="pain-chart" width="600" height="250"></canvas>
+        </div>
+        <div class="card">
+          <h2>Temperature Trend</h2>
+          <canvas id="temp-chart" width="600" height="250"></canvas>
+        </div>
+        <div class="card">
+          <h2>Heart Rate Trend</h2>
+          <canvas id="hr-chart" width="600" height="250"></canvas>
+        </div>
+
+        <!-- Local Analysis -->
+        <div class="card">
+          <h2>Pattern Analysis</h2>
+          <div id="local-analysis">
+            <p class="placeholder-text">Add entries to see analysis.</p>
+          </div>
+        </div>
+
+        <!-- Reports -->
+        <div class="card">
+          <h2>Reports &amp; Sharing</h2>   
+          <div class="reports-grid">
+            <button id="doctor-prep-btn" class="report-btn">
+              <span class="report-btn-icon">🩺</span>
+              <strong>Doctor Visit Report</strong>
+              <span>Printable clinical summary for your next appointment</span>
+            </button>
+            <button id="caregiver-btn" class="report-btn">
+              <span class="report-btn-icon">👨‍👩‍👧</span>
+              <strong>Caregiver Summary</strong>
+              <span>Share a plain-language update with family or care team</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Deep Analysis -->
+        <div class="card">
+          <div class="card-header">
+            <h2>AI Deep Analysis</h2>
+          </div>
+          <div id="deep-analysis">
+            <p class="placeholder-text">Need at least 3 entries for trend analysis.</p>
+          </div>
+          <div id="deep-analysis-loading" class="loading hidden">
+            <div class="loading-spinner"></div>
+            <span>Running deep analysis...</span>
+          </div>
+          <button type="button" id="run-deep-analysis" class="btn-secondary btn-full" disabled>Run AI Analysis</button>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ===== This is the AI chat where you can ask questions about your health and it gets it from your data===== -->
+    <button id="chat-fab" class="chat-fab" title="Ask your health data">
+      <span class="chat-fab-icon">💬</span>
+      <span class="chat-fab-label">Ask AI</span>
+    </button>
+
+
+    <div id="chat-panel" class="chat-panel hidden" role="dialog" aria-label="Health Chat">
+      <div class="chat-panel-inner">
+        <div class="chat-panel-header">
+          <div>
+            <strong class="chat-panel-title">Ask Your Health Data</strong>
+            <p class="meta-text" style="margin:2px 0 0">AI answers based on your actual logged entries</p>
+          </div>
+          <button id="chat-close" class="icon-btn close-btn" style="font-size:1.5rem;line-height:1">&times;</button>
+        </div>
+        <div class="chat-suggested">
+          <button class="chat-chip" data-q="How has my overall pain been this week?">Pain this week</button>
+          <button class="chat-chip" data-q="Is my blood pressure improving?">Blood pressure</button>
+          <button class="chat-chip" data-q="What patterns do you see based on my data?">My patterns</button>
+          <button class="chat-chip" data-q="How is my sleep affecting my health?">Sleep &amp; health</button>
+          <button class="chat-chip" data-q="What should I mention to my doctor?">Doctor prep</button>
+          <button class="chat-chip" data-q="What has been my best day recently and why?">Best day</button>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+          <div class="chat-welcome">
+            <p>Hi! I can see all your logged health entries. Ask me anything — patterns, trends, what your numbers mean,
+              or what to bring up with your doctor.</p>
+            <p class="meta-text" style="margin-top:6px">I can't diagnose — but I know your data better than any generic
+              health app.</p>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" class="chat-input" placeholder="Ask about your health data..."
+            autocomplete="off" />
+          <button id="chat-send" class="btn-primary chat-send-btn">Send</button>
+        </div>
+      </div>
+    </div>
+
+
+
+
+
+    <footer class="app-footer">
+      <p>CareTrack &mdash; General wellness tracking only. Not a medical device. Always consult a doctor for health
+        purposes.
+        concerns.</p>
+    </footer>
+  </div>
+
+  <!-- ===== SETTINGS ===== -->
+  <div id="settings-modal" class="overlay hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2>Settings</h2>
+        <button type="button" id="settings-close" class="icon-btn close-btn">&times;</button>
+      </div>
+      <div class="settings-body">
+        <div class="form-group">
+          <label class="form-label">API Key</label>
+          <p id="current-key-display" class="meta-text">gsk_****</p>
+        </div>
+        <button type="button" id="change-key-btn" class="btn-secondary btn-full">Change API Key</button>
+        <button type="button" id="remove-key-btn" class="btn-danger btn-full">Remove API Key &amp; Lock</button>
+
+        <hr class="settings-divider" />
+        <p class="settings-section-label">Hardware Device</p>
+        <div class="hw-status-display">
+          <span id="hw-status-text">No device connected</span>
+          <span id="hw-status-dot" class="status-dot"></span>
+        </div>
+        <button type="button" id="connect-hw-btn" class="btn-secondary btn-full">Connect Hardware Device</button>
+        <p class="meta-text" style="margin-top:8px;font-size:0.78em">Compatible with CareTrack hardware module. Uses Web
+          Bluetooth.</p>
+
+        <hr class="settings-divider" />
+        <p class="settings-section-label">Emergency Contact</p>
+        <div class="form-group">
+          <input type="text" id="emergency-name" placeholder="Contact name (e.g. Dr. Smith)" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <input type="tel" id="emergency-phone" placeholder="Phone number" autocomplete="off" />
+        </div>
+        <button type="button" id="save-emergency-btn" class="btn-secondary btn-full">Save Emergency Contact</button>
+
+        <hr class="settings-divider" />
+        <p class="settings-section-label">Text Size</p>
+        <div class="text-size-row">
+          <button class="text-size-btn" data-size="normal">A</button>
+          <button class="text-size-btn" data-size="large">A+</button>
+          <button class="text-size-btn" data-size="xlarge">A++</button>
+        </div>
+
+        <hr class="settings-divider" />
+        <p class="settings-section-label">Testing Tools</p>
+        <button type="button" id="gen-demo-btn" class="btn-secondary btn-full">Generate Random Demo Data</button>
+        <button type="button" id="export-json-btn" class="btn-secondary btn-full">Export My Data (JSON)</button>      </div>
+    </div>
+  </div>
+
+  <!-- ===== DOCTOR REPORT  ===== -->
+  <div id="doctor-modal" class="overlay hidden">
+    <div class="modal-card modal-large">
+      <div class="card-header">
+        <h2>🩺 Doctor Visit Report</h2>
+        <button type="button" id="doctor-close" class="icon-btn close-btn">&times;</button>
+      </div>
+      <div id="doctor-report-content" class="report-content"></div>
+      <div class="modal-actions">
+        <button id="doctor-print-btn" class="btn-primary">Print Report</button>
+        <button id="doctor-copy-btn" class="btn-secondary">Copy Text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CAREGIVER  ===== -->
+  <div id="caregiver-modal" class="overlay hidden">
+    <div class="modal-card modal-large">
+      <div class="card-header">
+        <h2>👨‍👩‍👧 Caregiver Summary</h2>
+        <button type="button" id="caregiver-close" class="icon-btn close-btn">&times;</button>
+      </div>
+      <div id="caregiver-content" class="report-content"></div>
+      <div class="modal-actions">
+        <button id="caregiver-print-btn" class="btn-primary">Print</button>
+        <button id="caregiver-copy-btn" class="btn-secondary">Copy Text</button>
+      </div>
+    </div>
+  </div>
+
+
+  <button id="back-to-top" title="Back to top">↑</button>
+    <canvas id="confetti-canvas"
+    style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;"></canvas>
+
+  <script src="script.js"></script>
+  <!-- ===== BREATHING TIMER  ===== -->
+  <div id="breathing-modal" class="overlay hidden">
+    <div class="breathing-card">
+      <div class="card-header">
+        <h2>Breathing Exercise</h2>
+        <button id="breathing-close" class="icon-btn close-btn"
+          style="background:none;border:none;font-size:1.6rem;cursor:pointer;line-height:1">&times;</button>
+      </div>
+      <p id="breathing-phase" class="breathing-phase">Press Start to begin</p>
+      <div class="breathing-ring-wrap">
+        <div id="breathing-ring" class="breathing-ring"></div>
+        <span id="breathing-count" class="breathing-count">--</span>
+      </div>
+      <p class="breathing-tip">Inhale 4s &nbsp;&middot;&nbsp; Hold 7s &nbsp;&middot;&nbsp; Exhale 8s</p>
+      <div class="breathing-cycles">Cycle: <strong id="breathing-cycle-num">0</strong> / 4</div>
+      <button id="breathing-start-btn" class="btn-primary btn-full" style="margin-top:16px">Start</button>
+      <button id="breathing-stop-btn" class="btn-secondary btn-full hidden" style="margin-top:10px">Stop</button>
+    </div>
+  </div>
+</body>
+
+</html>
